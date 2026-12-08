@@ -122,53 +122,75 @@ footer{padding:28px 0;color:#6b7280;font-size:.9rem;text-align:center;border-top
         </div>
         <button class="btn" type="submit">Start free trial</button>
       </form>
-      <div class="success" id="success" role="status" hidden>Thanks! You're in. Check your inbox to finish setting up Versalo.</div>
+      <div class="success" id="success" role="status" tabindex="-1" hidden>Thanks! You're in. Check your inbox to finish setting up Versalo.</div>
     </div>
   </section>
 </main>
 <footer><div class="wrap">© 2026 Versalo. A fictional product.</div></footer>
 <script>
 window.dataLayer = window.dataLayer || [];
-(function () {
-  var form = document.getElementById('lead-form');
-  var nameEl = document.getElementById('name');
-  var emailEl = document.getElementById('email');
-  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  var sent = false;
 
-  function setError(input, msg) {
-    var err = document.getElementById(input.id + '-error');
-    err.textContent = msg;
-    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+// Something@something.tld, no spaces, top-level domain of at least 2 letters.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const form = document.getElementById('lead-form');
+const nameInput = document.getElementById('name');
+const nameError = document.getElementById('name-error');
+const emailInput = document.getElementById('email');
+const emailError = document.getElementById('email-error');
+const successMessage = document.getElementById('success');
+
+let alreadySubmitted = false;
+
+function showError(input, errorElement, message) {
+  errorElement.textContent = message;
+  input.setAttribute('aria-invalid', 'true');
+}
+
+function clearError(input, errorElement) {
+  errorElement.textContent = '';
+  input.setAttribute('aria-invalid', 'false');
+}
+
+form.addEventListener('submit', function (event) {
+  event.preventDefault();
+
+  // The lead event must fire only once, even on a double click or repeated Enter.
+  if (alreadySubmitted) {
+    return;
   }
 
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (sent) return;
-    var name = nameEl.value.trim();
-    var email = emailEl.value.trim();
-    var ok = true;
+  const nameIsValid = nameInput.value.trim() !== '';
+  const emailIsValid = EMAIL_PATTERN.test(emailInput.value.trim());
 
-    if (name === '') { setError(nameEl, 'Please enter your name.'); ok = false; }
-    else setError(nameEl, '');
+  if (nameIsValid) {
+    clearError(nameInput, nameError);
+  } else {
+    showError(nameInput, nameError, 'Please enter your name.');
+  }
 
-    if (!EMAIL_RE.test(email)) { setError(emailEl, 'Please enter a valid email address.'); ok = false; }
-    else setError(emailEl, '');
+  if (emailIsValid) {
+    clearError(emailInput, emailError);
+  } else {
+    showError(emailInput, emailError, 'Please enter a valid email address.');
+  }
 
-    if (!ok) {
-      (nameEl.getAttribute('aria-invalid') === 'true' ? nameEl : emailEl).focus();
-      return;
-    }
+  if (!nameIsValid) {
+    nameInput.focus();
+    return;
+  }
+  if (!emailIsValid) {
+    emailInput.focus();
+    return;
+  }
 
-    sent = true;
-    window.dataLayer.push({event: "generate_lead", plan: "starter"});
-    form.hidden = true;
-    var s = document.getElementById('success');
-    s.hidden = false;
-    s.setAttribute('tabindex', '-1');
-    s.focus();
-  });
-})();
+  alreadySubmitted = true;
+  window.dataLayer.push({event: "generate_lead", plan: "starter"});
+
+  form.hidden = true;
+  successMessage.hidden = false;
+  successMessage.focus();
+});
 </script>
 </body>
 </html>
